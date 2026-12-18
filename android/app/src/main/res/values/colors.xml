@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mismos colores que la página (web/styles.css). -->
+    <color name="fondo">#F4F4F2</color>
+    <color name="logo">#111113</color>
+    <!-- Ícono del teléfono: logo negro sobre blanco (no cambia con el modo oscuro). -->
+    <color name="icono_fondo">#FFFFFF</color>
+    <color name="icono_logo">#111113</color>
+</resources>

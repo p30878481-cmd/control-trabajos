@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'mx.controltrabajos.app'
+    compileSdk 36
+
+    defaultConfig {
+        // Si cambias este nombre de paquete, cámbialo también en Google Cloud (cliente Android).
+        applicationId 'mx.controltrabajos.app'
+        minSdk 26
+        targetSdk 36
+        // Sube estos dos números cada vez que generes un APK nuevo para instalar encima del anterior.
+        versionCode 2
+        versionName '2.0'
+
+        // Teléfonos (arm64 y arm de 32 bits) y el emulador de Android Studio (x86_64).
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+        }
+    }
+
+    sourceSets {
+        main {
+            // La app usa los MISMOS archivos que la versión web: la carpeta web/ del repositorio.
+            // Si cambias algo en web/, el próximo APK ya lo incluye.
+            assets.srcDirs = ['../../web']
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.12.4'
+    implementation 'androidx.core:core:1.17.0'
+    implementation 'androidx.core:core-splashscreen:1.2.0'
+    implementation 'androidx.webkit:webkit:1.18.0'
+    implementation 'androidx.exifinterface:exifinterface:1.4.1'
+    // Iniciar sesión con Google y pedir permiso para Drive.
+    implementation 'com.google.android.gms:play-services-auth:22.0.0'
+    // Leer nombres de una foto, dentro del teléfono (no necesita internet).
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+}

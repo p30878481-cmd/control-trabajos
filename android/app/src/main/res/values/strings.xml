@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nombre que aparece debajo del ícono en el teléfono. -->
+    <string name="app_name">Trabajos</string>
+</resources>

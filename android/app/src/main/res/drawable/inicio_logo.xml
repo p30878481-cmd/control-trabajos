@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo de Control de Trabajos (dibujo vectorial: se ve nítido en cualquier teléfono). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:pivotX="104"
+        android:pivotY="104"
+        android:scaleX="0.7470"
+        android:scaleY="0.7470"
+        android:translateX="40"
+        android:translateY="40">
+        <path
+            android:pathData="M159.67,147.26A70.5,70.5 0,0 0,174.46,101.72 M162.34,64.42A70.5,70.5 0,0 0,123.61,36.28 M33.54,101.72A70.5,70.5 0,0 0,48.33,147.26 M80.06,170.31A70.5,70.5 0,0 0,127.94,170.31"
+            android:strokeColor="@color/logo"
+            android:strokeWidth="25"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M84.39,36.28A70.5,70.5 0,0 0,45.66,64.42"
+            android:strokeColor="@color/logo"
+            android:strokeAlpha="0.18"
+            android:strokeWidth="25"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M85,104a19,19 0,1 0,38,0a19,19 0,1 0,-38,0Z"
+            android:fillColor="@color/logo" />
+    </group>
+</vector>

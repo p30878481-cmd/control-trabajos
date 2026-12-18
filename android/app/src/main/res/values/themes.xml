@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:colorAccent">#3355FF</item>
+    </style>
+
+    <!-- Pantalla de inicio (logo al abrir la app). -->
+    <style name="Tema.Inicio" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/fondo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/inicio_logo</item>
+        <item name="postSplashScreenTheme">@style/Tema</item>
+    </style>
+</resources>
