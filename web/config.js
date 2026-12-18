@@ -8,4 +8,4 @@
 //
 // Mientras diga PEGA_AQUI, la versión web funciona en "modo de prueba" (solo en el dispositivo).
 // La app de Android no usa este dato: usa el cliente "Android" (paquete + huella SHA-1).
-export const GOOGLE_CLIENT_ID = 'PEGA_AQUI_TU_ID_DE_CLIENTE.apps.googleusercontent.com';
+export const GOOGLE_CLIENT_ID = '1095648527745-l4uurbt3dav7tm1sv4ml9ahm7vi2ambl.apps.googleusercontent.com';
