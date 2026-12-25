@@ -12,13 +12,17 @@ android {
         minSdk 26
         targetSdk 36
         // Sube estos dos números cada vez que generes un APK nuevo para instalar encima del anterior.
-        versionCode 2
-        versionName '2.0'
+        versionCode 3
+        versionName '2.1'
 
-        // Teléfonos (arm64 y arm de 32 bits) y el emulador de Android Studio (x86_64).
-        ndk {
-            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
-        }
+        // Dónde busca la app sus actualizaciones: la última versión que publiques en "Releases"
+        // de tu repositorio de GitHub (ahí subes app-release.apk y output-metadata.json).
+        // Si cambias el nombre de tu cuenta o del repositorio en GitHub, cámbialo aquí también.
+        buildConfigField 'String', 'ACTUALIZACIONES', '"https://github.com/p30878481-cmd/control-trabajos/releases/latest/download/"'
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     sourceSets {
@@ -30,8 +34,25 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Para probar: teléfonos (arm64 y arm de 32 bits) y el emulador de Android Studio (x86_64).
+            ndk {
+                abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+            }
+        }
         release {
             minifyEnabled false
+            // El APK firmado (el que publicas) solo lleva lo de los teléfonos: pesa menos al descargarlo.
+            ndk {
+                abiFilters 'arm64-v8a', 'armeabi-v7a'
+            }
+        }
+    }
+
+    // Las librerías del lector de fotos van comprimidas: el APK pesa mucho menos al descargarlo.
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
         }
     }
 

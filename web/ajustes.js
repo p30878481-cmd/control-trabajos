@@ -15,4 +15,4 @@ export const COLORES = [
   { n: 'Tabaco', c: '#7A4A2A' },
 ];
 
-export const VERSION = '2.0';
+export const VERSION = '2.1';

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
+    <!-- Foto de la lista que toma la cámara. -->
     <cache-path name="fotos" path="fotos/" />
+    <!-- Versión nueva de la app descargada de GitHub, para pasársela al instalador de Android. -->
+    <cache-path name="actualizacion" path="actualizacion/" />
 </paths>

@@ -56,11 +56,15 @@ const ICO = {
   hoja: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 9h16M4 15h16M10 9v12"/></svg>',
   carpeta: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   sync: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></svg>',
+  descargar: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>',
   subir: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
   salir: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>',
   editar: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   entregar: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>',
   basura: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  agregar: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg>',
+  placa: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10.5h10M9 13.5h6"/></svg>',
+  digital: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 13l3-3 2 2 2.5-2.5L17 12"/></svg>',
   usuario: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
 };
 const LOGO = (t) => `<svg class="logo" width="${t}" height="${t}" viewBox="0 0 208 208" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="25" stroke-linecap="round"><path d="M159.67 147.26A70.5 70.5 0 0 0 174.46 101.72M162.34 64.42A70.5 70.5 0 0 0 123.61 36.28M33.54 101.72A70.5 70.5 0 0 0 48.33 147.26M80.06 170.31A70.5 70.5 0 0 0 127.94 170.31"/><path d="M84.39 36.28A70.5 70.5 0 0 0 45.66 64.42" stroke-opacity=".18"/></g><circle cx="104" cy="104" r="19" fill="currentColor"/></svg>`;
@@ -283,7 +287,10 @@ function vistaInicio() {
     <div id="aviso-sync"></div>
     <main id="lista" class="lista-grupos"></main>
   </div>
-  <button class="fab" data-acc="nuevo-grupo">${ICO.mas}<span>Nuevo grupo</span></button>`;
+  <div class="fabs">
+    <button class="fab azul" data-acc="agregar-rapido">${ICO.agregar}<span>Agregar</span></button>
+    <button class="fab" data-acc="nuevo-grupo">${ICO.mas}<span>Nuevo grupo</span></button>
+  </div>`;
   document.body.classList.add('con-fab');
   vista = { refrescar: refrescarInicio };
   refrescarInicio();
@@ -305,7 +312,7 @@ function refrescarInicio() {
     entregados: 'Aquí aparecen los grupos que marques como entregados.',
   }[pestana];
   $('#lista').innerHTML = lista.length ? lista.map(tarjetaGrupo).join('') : `<div class="vacio">${vacio}</div>`;
-  $('#aviso-sync').innerHTML = avisoSync(todos.length);
+  $('#aviso-sync').innerHTML = avisoAct() + avisoSync(todos.length);
   const p = $('#punto-sync');
   if (p) p.className = 'punto-sync ' + ({ pendiente: 'azul', subiendo: 'azul', 'sin-red': 'gris', conectar: 'rojo', error: 'rojo' }[estado.sync] || '');
 }
@@ -377,9 +384,10 @@ acciones.cuenta = () => {
         <button class="fila-menu" data-acc="ejemplo">${ICO.hoja}<span>Cargar grupos de ejemplo</span></button>
         <button class="fila-menu" data-acc="importar">${ICO.subir}<span>Importar CSV de la versión anterior</span></button>
         ${hayDatosAnteriores() ? `<button class="fila-menu" data-acc="importar-anterior">${ICO.subir}<span>Importar datos guardados de la versión anterior</span></button>` : ''}
+        ${filaActualizar()}
         <button class="fila-menu rojo" id="m-borrar">${ICO.basura}<span>Borrar todos los datos de prueba</span></button>
       </div>
-      <p class="nota">Control de Trabajos ${VERSION}</p>`);
+      <p class="nota">Control de Trabajos ${esc(versionApp())}</p>`);
     const b = $('#m-borrar', el);
     b.onclick = () => confirmarDoble(b, '¿Seguro? Toca otra vez para borrar todo', () => { borrarTodoLocal(); cerrarHojas(); aviso('Se borraron los datos de prueba.'); });
     return;
@@ -393,9 +401,10 @@ acciones.cuenta = () => {
       <button class="fila-menu" data-acc="sync-ahora">${ICO.sync}<span>Sincronizar ahora</span></button>
       <button class="fila-menu" data-acc="importar">${ICO.subir}<span>Importar CSV de la versión anterior</span></button>
       ${hayDatosAnteriores() ? `<button class="fila-menu" data-acc="importar-anterior">${ICO.subir}<span>Importar datos guardados de la versión anterior</span></button>` : ''}
+      ${filaActualizar()}
       <button class="fila-menu rojo" id="m-salir">${ICO.salir}<span>Cerrar sesión o cambiar de cuenta</span></button>
     </div>
-    <p class="nota">Tus datos están en tu Google Drive (carpeta “Control de Trabajos”). Solo tu cuenta puede verlos.<br>Control de Trabajos ${VERSION}</p>`);
+    <p class="nota">Tus datos están en tu Google Drive (carpeta “Control de Trabajos”). Solo tu cuenta puede verlos.<br>Control de Trabajos ${esc(versionApp())}</p>`);
   const b = $('#m-salir', el);
   b.onclick = () => {
     const hacer = () => { cerrarHojas(); salir(); };
@@ -426,7 +435,8 @@ acciones.importar = () => {
 
 // ----- Formulario de grupo -----
 acciones['nuevo-grupo'] = () => formGrupo(null);
-function formGrupo(g) {
+// alCrear(id): qué hacer después de crear un grupo nuevo (si no se da, abre el grupo).
+function formGrupo(g, alCrear) {
   const { el, cerrar } = hoja(`<h2>${g ? 'Editar grupo' : 'Nuevo grupo'}</h2>
     <label class="campo-hoja"><span>Nombre del grupo</span><input id="fg-nombre" type="text" placeholder="Ej. UNACH Medicina B" autocomplete="off" enterkeyhint="done"></label>
     <label class="campo-hoja"><span>Fecha de entrega (opcional)</span><input id="fg-entrega" type="date"></label>
@@ -458,8 +468,74 @@ function formGrupo(g) {
     };
     guardarGrupo(datos);
     cerrar();
-    if (!g) ir('#/g/' + datos.id);
+    if (!g) { if (alCrear) alCrear(datos.id); else ir('#/g/' + datos.id); }
   };
+}
+
+// ----- Botón "Agregar" del inicio: qué agregar → a qué grupo -----
+const ORDEN_AGREGAR = ['placas', 'digitales', 'fotos'].filter((id) => SEC[id]);
+const ICO_SEC = { placas: ICO.placa, digitales: ICO.digital, fotos: ICO.galeria };
+const normal = (t) => sinAcento(String(t || '')).toLowerCase().trim();
+// Lo más reciente de un grupo: cuando se editó el grupo o cualquiera de sus trabajos.
+const actividad = (g) => Object.values(g.trabajos || {}).reduce((m, t) => (String(t.actualizado || '') > m ? String(t.actualizado) : m), String(g.actualizado || g.creado || ''));
+
+acciones['agregar-rapido'] = () => elegirQueAgregar();
+function elegirQueAgregar() {
+  const { el, cerrar } = hoja(`<h2>¿Qué quieres agregar?</h2>
+    <div class="menu">${ORDEN_AGREGAR.map((id) => {
+      const sc = SEC[id];
+      return `<button class="fila-menu con-sub" data-sec="${id}"><i class="ico-sec">${ICO_SEC[id] || ICO.mas}</i>
+        <span class="txt"><b>Agregar ${esc(sc.singular)}</b><small>${esc(sc.pasos.join(' → '))}</small></span>${ICO.adelante}</button>`;
+    }).join('')}</div>
+    <button class="boton secundario" data-cerrar>Cancelar</button>`);
+  el.querySelectorAll('[data-sec]').forEach((b) => { b.onclick = () => { cerrar(); elegirGrupoPara(b.dataset.sec); }; });
+}
+function elegirGrupoPara(sec) {
+  const sc = SEC[sec];
+  if (!sc) return;
+  let conEntregados = false;
+  let q = '';
+  const { el, cerrar } = hoja('');
+  const caja = $('.hoja', el);
+  const filaGrupo = (g) => {
+    const n = trabajosDe(g, sec).length;
+    const sub = `${n ? plural(n, sc.singular, sc.plural) : 'Sin ' + esc(sc.plural)} · ${lineaEntrega(g)}`;
+    return `<button class="fila-menu con-sub" data-g="${esc(g.id)}" data-n="${esc(normal(g.nombre))}"><span class="txt"><b>${esc(g.nombre)}</b><small>${sub}</small></span>${ICO.adelante}</button>`;
+  };
+  const pintar = () => {
+    const todos = listaGrupos();
+    const nEntregados = todos.filter((g) => g.entregado).length;
+    const lista = todos.filter((g) => conEntregados || !g.entregado).sort((a, b) => (!!a.entregado - !!b.entregado) || actividad(b).localeCompare(actividad(a)));
+    caja.innerHTML = `<div class="asa"></div>
+      <div class="hoja-cab"><button class="volver" data-atras>${ICO.atras}<span>Atrás</span></button></div>
+      <div><div class="sobre">Agregar ${esc(sc.singular)}</div><h2>¿A qué grupo?</h2></div>
+      ${lista.length > 5 ? `<div class="caja-buscar${q ? ' con-texto' : ''}">${ICO.buscar}<input id="eg-q" type="search" placeholder="Buscar grupo" autocomplete="off" enterkeyhint="search"></div>` : ''}
+      <div class="menu">
+        <button class="fila-menu azul" data-nuevo>${ICO.mas}<span>Crear grupo nuevo</span></button>
+        ${lista.map(filaGrupo).join('')}
+      </div>
+      <div class="sin-grupos" id="eg-nada" hidden>Ningún grupo se llama así.</div>
+      ${!todos.length ? '<div class="sin-grupos">Aún no tienes grupos: crea el primero.</div>' : ''}
+      ${!conEntregados && nEntregados ? `<button class="enlace centro" data-entregados>Mostrar también los entregados (${nEntregados})</button>` : ''}`;
+    const inp = $('#eg-q', caja);
+    const filtrar = () => {
+      const t = normal(q);
+      let vistos = 0;
+      caja.querySelectorAll('[data-g]').forEach((b) => { const ok = !t || b.dataset.n.includes(t); b.hidden = !ok; if (ok) vistos++; });
+      $('#eg-nada', caja).hidden = !t || vistos > 0;
+    };
+    if (inp) {
+      inp.value = q;
+      inp.oninput = () => { q = inp.value; inp.parentElement.classList.toggle('con-texto', !!q); filtrar(); };
+      filtrar();
+    }
+    $('[data-atras]', caja).onclick = () => { cerrar(); elegirQueAgregar(); };
+    $('[data-nuevo]', caja).onclick = () => { cerrar(); formGrupo(null, (id) => ir(`#/a/${id}/${sec}`)); };
+    const be = $('[data-entregados]', caja);
+    if (be) be.onclick = () => { conEntregados = true; pintar(); };
+    caja.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { cerrar(); ir(`#/a/${b.dataset.g}/${sec}`); }; });
+  };
+  pintar();
 }
 
 // ============================================================
@@ -1143,6 +1219,143 @@ function vistaBuscar() {
 }
 
 // ============================================================
+// Versión nueva (solo en la app de Android)
+// La app revisa en GitHub (Releases) si publicaste una versión nueva, la descarga
+// y abre el instalador de Android. Ver la guía: "Actualizar la app".
+// ============================================================
+const act = { info: null, siguiente: 0, fase: '', hecho: 0, total: 0, error: '', el: null };
+const puedeActualizar = () => enAndroid && typeof window.AndroidApp.buscarActualizacion === 'function';
+function versionApp() {
+  try {
+    if (enAndroid && typeof window.AndroidApp.version === 'function') return window.AndroidApp.version() || VERSION;
+  } catch (e) { /* app sin este dato */ }
+  return VERSION;
+}
+const mb = (b) => (b / 1048576).toLocaleString('es-MX', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const ERRORES_ACT = {
+  'sin-red': 'No hay internet o GitHub no respondió. Intenta otra vez en un momento.',
+  servidor: 'GitHub no respondió bien. Intenta otra vez más tarde.',
+  metadatos: 'No se pudo leer el archivo output-metadata.json de la versión publicada en GitHub.',
+  'sin-apk': 'A la versión publicada en GitHub le falta el archivo del APK (app-release.apk).',
+  'otra-app': 'Lo que está publicado en GitHub es de otra app.',
+  'otra-llave': 'La versión publicada no está firmada con la llave de la app, y Android no la instalaría encima. Hay que generar el APK firmado con la llave original (llave-trabajos.jks) y publicarlo otra vez.',
+  'misma-version': 'El APK publicado en GitHub no es más nuevo que el que ya tienes (al generarlo, hay que subir el número versionCode).',
+  'apk-danado': 'El archivo se descargó incompleto o dañado. Intenta otra vez.',
+  espacio: 'No hay espacio suficiente en el teléfono para descargar la actualización.',
+  'sin-instalador': 'Este teléfono no dejó abrir el instalador de Android.',
+  'sin-ajuste': 'No se pudo abrir el ajuste. Ve a Ajustes › Apps › Control de Trabajos › Instalar apps desconocidas y actívalo.',
+  'al-dia': 'Ya tienes la versión más nueva.',
+};
+
+async function revisarActualizacion(manual) {
+  if (!puedeActualizar()) return;
+  if (!manual && Date.now() < act.siguiente) return;
+  act.siguiente = Date.now() + 10 * 60e3;  // si falla (sin internet), se intenta otra vez en 10 minutos
+  const r = await nativo('buscarActualizacion', {});
+  if (r.error) {
+    if (manual) aviso(ERRORES_ACT[r.error] || 'No se pudo revisar si hay una versión nueva.');
+    return;
+  }
+  act.siguiente = Date.now() + 3 * 3600e3;  // la siguiente revisión, en 3 horas
+  if (!r.hay || (act.info && act.info.codigo !== r.codigo)) act.fase = '';  // otra versión: empieza de nuevo
+  act.info = r.hay ? r : null;
+  pintarAct();
+  if (vista && vista.refrescar === refrescarInicio) refrescarInicio();
+  if (!r.hay) {
+    if (manual) aviso(`Ya tienes la versión más nueva (${r.nombreInstalada || versionApp()}).`);
+    return;
+  }
+  // La ventana sale sola una vez por versión (o si ya estaba descargada); después queda el aviso del inicio.
+  if (manual || r.listo || localStorage.getItem('ct2:act-avisada') !== String(r.codigo)) avisarActualizacion();
+}
+function avisarActualizacion() {
+  if (estado.modo === 'iniciando' || estado.modo === 'preparando') { setTimeout(avisarActualizacion, 1500); return; }
+  if (!act.info) return;
+  localStorage.setItem('ct2:act-avisada', String(act.info.codigo));
+  hojaActualizacion();
+}
+function avisoAct() {
+  if (!act.info) return '';
+  return `<div class="banda"><div><b>Versión nueva: ${esc(act.info.nombre || '')}.</b> Instálala para tener lo más reciente.</div><button class="boton-chico azul" data-acc="actualizar">Actualizar</button></div>`;
+}
+function filaActualizar() {
+  if (!puedeActualizar()) return '';
+  return act.info
+    ? `<button class="fila-menu azul" data-acc="actualizar">${ICO.descargar}<span>Actualizar a la versión ${esc(act.info.nombre || '')}</span></button>`
+    : `<button class="fila-menu" data-acc="buscar-act">${ICO.descargar}<span>Buscar actualización</span></button>`;
+}
+acciones.actualizar = () => { cerrarHojas(); hojaActualizacion(); };
+acciones['buscar-act'] = () => { cerrarHojas(); aviso('Buscando una versión nueva…'); revisarActualizacion(true); };
+
+function hojaActualizacion() {
+  const i = act.info;
+  if (!i || (act.el && act.el.isConnected)) return;
+  const { el } = hoja(`<div class="act-cab"><i class="ico-sec">${ICO.descargar}</i><div><div class="sobre">Actualización disponible</div><h2>Versión ${esc(i.nombre || String(i.codigo))}</h2></div></div>
+    <p class="t2">Tienes la ${esc(i.nombreInstalada || versionApp())}. La nueva se descarga desde GitHub y luego Android te pregunta si quieres actualizar: toca <b>Actualizar</b>. Tus datos no se borran.</p>
+    <div id="act-estado"></div>
+    <div class="botones"><button class="boton secundario" data-cerrar>Después</button><button class="boton primario" id="act-ok"></button></div>`);
+  act.el = el;
+  $('#act-ok', el).onclick = async () => {
+    if (act.fase === 'permiso') { nativo('permisoInstalar', {}); return; }
+    if (act.fase === 'descargando' || act.fase === 'revisando') return;
+    Object.assign(act, { fase: 'descargando', hecho: 0, total: 0, error: '' });
+    pintarAct();
+    const r = await nativo('actualizar', {});
+    if (r.error && r.error !== 'ocupado') { Object.assign(act, { fase: 'error', error: r.error }); pintarAct(); }
+  };
+  pintarAct();
+}
+function pintarAct() {
+  const el = act.el;
+  if (!el || !el.isConnected) return;
+  let h = '';
+  let txt = act.info && act.info.listo ? 'Instalar' : 'Actualizar';
+  let ocupado = false;
+  if (act.fase === 'descargando') {
+    const p = act.total ? Math.min(100, Math.round((act.hecho / act.total) * 100)) : 0;
+    h = `<div class="progreso${act.total ? '' : ' sin-total'}"><i style="width:${p}%"></i></div>
+      <div class="t2 centro">${act.total ? `Descargando… ${mb(act.hecho)} de ${mb(act.total)} MB` : 'Conectando con GitHub…'}</div>`;
+    txt = 'Descargando…';
+    ocupado = true;
+  } else if (act.fase === 'revisando') {
+    h = '<div class="progreso"><i style="width:100%"></i></div><div class="t2 centro">Revisando el archivo…</div>';
+    txt = 'Revisando…';
+    ocupado = true;
+  } else if (act.fase === 'permiso') {
+    h = '<div class="banda naranja"><div><b>Solo la primera vez:</b> Android pide permiso para que esta app instale sus actualizaciones. Toca <b>Dar permiso</b>, activa <b>“Permitir de esta fuente”</b> y regresa con la flecha de atrás.</div></div>';
+    txt = 'Dar permiso';
+  } else if (act.fase === 'instalando') {
+    h = '<div class="banda"><div>Toca <b>Actualizar</b> en la ventana de Android. La app se cierra un momento mientras se instala; al terminar toca <b>Abrir</b> (o ábrela otra vez).</div></div>';
+    txt = 'Instalar otra vez';
+  } else if (act.fase === 'error') {
+    h = `<div class="banda rojo"><div>${esc(ERRORES_ACT[act.error] || 'No se pudo descargar la actualización. Intenta otra vez.')}</div></div>`;
+    txt = 'Intentar otra vez';
+  }
+  $('#act-estado', el).innerHTML = h;
+  const b = $('#act-ok', el);
+  b.textContent = txt;
+  b.disabled = ocupado;
+}
+// Avisos de la app de Android: descargando / revisando / permiso / instalando / error.
+window.__actualizacion = (e) => {
+  if (!e || !e.fase) return;
+  if (e.fase === 'error' && e.error === 'al-dia') {
+    Object.assign(act, { fase: '', info: null });
+    if (act.el && act.el.isConnected) act.el.cerrar();
+    if (vista && vista.refrescar === refrescarInicio) refrescarInicio();
+    aviso(ERRORES_ACT['al-dia']);
+    return;
+  }
+  act.fase = e.fase;
+  if (e.fase === 'descargando') { act.hecho = Number(e.hecho) || 0; act.total = Number(e.total) || 0; }
+  if (e.fase === 'error') act.error = e.error || '';
+  if (e.fase === 'instalando' && act.info) act.info.listo = true;
+  // Si la ventana estaba cerrada y la persona tiene que hacer algo, se vuelve a abrir.
+  if ((e.fase === 'permiso' || e.fase === 'error') && !(act.el && act.el.isConnected)) hojaActualizacion();
+  pintarAct();
+};
+
+// ============================================================
 // Arranque
 // ============================================================
 if (!enAndroid && 'serviceWorker' in navigator && location.protocol === 'https:') {
@@ -1152,3 +1365,7 @@ document.documentElement.classList.toggle('android', enAndroid);
 mostrar();
 iniciar(alCambiarDatos, (msg) => aviso(msg));
 if (enAndroid && window.AndroidApp.listo) window.AndroidApp.listo();
+if (puedeActualizar()) {
+  setTimeout(() => revisarActualizacion(false), 2500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisarActualizacion(false); });
+}

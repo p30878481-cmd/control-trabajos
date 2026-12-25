@@ -2,11 +2,14 @@
 <!-- Control de Trabajos: la app de Android muestra la misma página que la versión web
      (carpeta web/ del repositorio, empacada dentro del APK) y agrega lo que solo
      Android puede hacer: iniciar sesión con las cuentas de Google del teléfono,
-     dictado por voz y leer nombres de una foto. -->
+     dictado por voz, leer nombres de una foto e instalar sus propias actualizaciones. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Para instalar las versiones nuevas que publiques en GitHub. Android siempre le pregunta
+         a la persona antes de instalar (y la primera vez le pide permitirlo en Ajustes). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="false"

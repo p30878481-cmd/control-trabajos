@@ -5,13 +5,19 @@ import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.speech.RecognizerIntent;
 import android.util.Base64;
 import android.view.ViewGroup;
@@ -34,6 +40,7 @@ import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
+import androidx.core.content.pm.PackageInfoCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
@@ -63,7 +70,13 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -71,6 +84,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Control de Trabajos para Android.
@@ -83,6 +97,8 @@ import java.util.concurrent.TimeUnit;
  *  - leerFoto: toma o elige una foto y lee los nombres (sin internet, con ML Kit).
  *  - abrir: abre un enlace en la app que corresponda (Sheets, Drive, navegador).
  *  - listo: la página ya se dibujó (se quita la pantalla de inicio).
+ *  - version / buscarActualizacion / actualizar / permisoInstalar: versiones nuevas publicadas
+ *    en GitHub (Releases). Ver "Versión nueva desde GitHub" más abajo.
  * Cada respuesta regresa a la página con window.__nativo(id, resultado).
  */
 public class MainActivity extends ComponentActivity {
@@ -116,6 +132,13 @@ public class MainActivity extends ComponentActivity {
     private ActivityResultLauncher<Uri> lanzarCamara;
     private ActivityResultLauncher<PickVisualMediaRequest> lanzarGaleria;
     private ActivityResultLauncher<Intent> lanzarArchivo;
+
+    // Versión nueva desde GitHub.
+    private final ExecutorService red = Executors.newSingleThreadExecutor();
+    private final AtomicBoolean descargando = new AtomicBoolean(false);
+    private volatile File apkListo;          // versión nueva ya descargada y revisada
+    private boolean visible = false;
+    private boolean instalarAlVolver = false;
 
     @Override
     protected void onCreate(Bundle guardado) {
@@ -398,6 +421,36 @@ public class MainActivity extends ComponentActivity {
         public void listo() {
             paginaLista = true;
         }
+
+        /** Versión de esta app (versionName de build.gradle). */
+        @JavascriptInterface
+        public String version() {
+            return BuildConfig.VERSION_NAME;
+        }
+
+        /** ¿Hay una versión nueva publicada en GitHub? */
+        @JavascriptInterface
+        public void buscarActualizacion(String id, String json) {
+            red.execute(() -> responder(id, revisarVersion()));
+        }
+
+        /** Descarga la versión nueva y abre el instalador. El avance llega a window.__actualizacion. */
+        @JavascriptInterface
+        public void actualizar(String id, String json) {
+            if (!descargando.compareAndSet(false, true)) {
+                responder(id, error("ocupado"));
+                return;
+            }
+            responder(id, new JSONObject());
+            red.execute(MainActivity.this::descargarVersion);
+        }
+
+        /** Abre el ajuste de Android "Instalar apps desconocidas" de esta app. */
+        @JavascriptInterface
+        public void permisoInstalar(String id, String json) {
+            runOnUiThread(MainActivity.this::abrirPermisoInstalar);
+            responder(id, new JSONObject());
+        }
     }
 
     // ------------------------------------------------------------------
@@ -493,6 +546,8 @@ public class MainActivity extends ComponentActivity {
                 responder(id, r);
             } catch (OutOfMemoryError e) {
                 responder(id, error("la foto es demasiado grande"));
+            } catch (LinkageError e) {
+                responder(id, error("este teléfono no puede leer fotos"));
             } catch (Exception e) {
                 responder(id, error("no se pudo leer el texto"));
             } finally {
@@ -594,6 +649,332 @@ public class MainActivity extends ComponentActivity {
     }
 
     // ------------------------------------------------------------------
+    // Versión nueva desde GitHub
+    // En "Releases" de GitHub se publican los dos archivos que genera Android Studio al crear el
+    // APK firmado: app-release.apk y output-metadata.json (dice qué versión es ese APK).
+    // La app lee output-metadata.json de la última versión publicada; si su versionCode es mayor
+    // que el de esta app, ofrece actualizar: descarga el APK, revisa que sea esta misma app,
+    // más nueva y firmada con la misma llave, y abre el instalador de Android.
+    // ------------------------------------------------------------------
+    private static final String METADATOS = "output-metadata.json";
+
+    /** Lo que dice output-metadata.json: número de versión, nombre y archivo del APK. */
+    private static final class Publicada {
+        long codigo;
+        String nombre;
+        String archivo;
+    }
+
+    /** Un problema que la página explica con palabras (otra llave, falta el APK, etc.). */
+    private static final class Problema extends Exception {
+        final String codigo;
+
+        Problema(String codigo) {
+            super(codigo);
+            this.codigo = codigo;
+        }
+    }
+
+    private JSONObject revisarVersion() {
+        JSONObject r = new JSONObject();
+        try {
+            Publicada p = leerPublicada();
+            boolean hay = p != null && p.codigo > BuildConfig.VERSION_CODE;
+            File listo = hay ? apkDescargado(p) : null;
+            if (!descargando.get()) borrarDescargas(listo);
+            r.put("hay", hay);
+            r.put("listo", listo != null);
+            r.put("instalada", BuildConfig.VERSION_CODE);
+            r.put("nombreInstalada", BuildConfig.VERSION_NAME);
+            if (p != null) {
+                r.put("codigo", p.codigo);
+                r.put("nombre", p.nombre);
+            }
+            return r;
+        } catch (Problema e) {
+            return error(e.codigo);
+        } catch (IOException e) {
+            return error("sin-red");
+        } catch (JSONException | RuntimeException e) {
+            return error("otro");
+        }
+    }
+
+    private void descargarVersion() {
+        try {
+            Publicada p = leerPublicada();
+            if (p == null || p.codigo <= BuildConfig.VERSION_CODE) throw new Problema("al-dia");
+            File apk = apkDescargado(p);
+            if (apk == null) {
+                borrarDescargas(null);
+                File parcial = new File(carpetaDescargas(), "descarga.tmp");
+                descargar(BuildConfig.ACTUALIZACIONES + p.archivo, parcial);
+                avisarAct("revisando", null);
+                String problema = problemaDelApk(parcial);
+                if (problema != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    parcial.delete();
+                    throw new Problema(problema);
+                }
+                apk = apkDe(p);
+                if (!parcial.renameTo(apk)) throw new Problema("espacio");
+            }
+            apkListo = apk;
+            runOnUiThread(this::instalar);
+        } catch (Problema e) {
+            avisarAct("error", objeto("error", e.codigo));
+        } catch (IOException e) {
+            String m = String.valueOf(e.getMessage());
+            avisarAct("error", objeto("error", m.contains("ENOSPC") ? "espacio" : "sin-red"));
+        } catch (RuntimeException e) {
+            avisarAct("error", objeto("error", "otro"));
+        } finally {
+            descargando.set(false);
+        }
+    }
+
+    /** Lee output-metadata.json de la última versión publicada. null si todavía no hay ninguna. */
+    private Publicada leerPublicada() throws IOException, Problema {
+        String texto;
+        HttpURLConnection c = conexion(BuildConfig.ACTUALIZACIONES + METADATOS);
+        try {
+            int estado = c.getResponseCode();
+            if (estado == HttpURLConnection.HTTP_NOT_FOUND) return null;
+            if (estado != HttpURLConnection.HTTP_OK) throw new Problema("servidor");
+            try (InputStream in = c.getInputStream()) {
+                texto = leerTexto(in, 512 * 1024);
+            }
+        } finally {
+            c.disconnect();
+        }
+        try {
+            JSONObject j = new JSONObject(texto);
+            if (!getPackageName().equals(j.optString("applicationId", getPackageName()))) {
+                throw new Problema("otra-app");
+            }
+            JSONArray elementos = j.optJSONArray("elements");
+            for (int i = 0; elementos != null && i < elementos.length(); i++) {
+                JSONObject e = elementos.optJSONObject(i);
+                if (e == null) continue;
+                Publicada p = new Publicada();
+                p.codigo = e.optLong("versionCode", 0);
+                p.nombre = e.optString("versionName", "");
+                p.archivo = e.optString("outputFile", "");
+                if (p.codigo > 0 && p.archivo.matches("[A-Za-z0-9._-]+\\.apk")) return p;
+            }
+        } catch (JSONException e) {
+            // abajo
+        }
+        throw new Problema("metadatos");
+    }
+
+    private void descargar(String direccion, File destino) throws IOException, Problema {
+        HttpURLConnection c = conexion(direccion);
+        try {
+            int estado = c.getResponseCode();
+            if (estado == HttpURLConnection.HTTP_NOT_FOUND) throw new Problema("sin-apk");
+            if (estado != HttpURLConnection.HTTP_OK) throw new Problema("servidor");
+            long total = c.getContentLengthLong();
+            if (total > 0 && carpetaDescargas().getUsableSpace() < total + 20L * 1024 * 1024) {
+                throw new Problema("espacio");
+            }
+            long hecho = 0;
+            long ultimo = 0;
+            avisarDescarga(0, total);
+            try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(destino)) {
+                byte[] b = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(b)) != -1) {
+                    out.write(b, 0, n);
+                    hecho += n;
+                    long ahora = SystemClock.uptimeMillis();
+                    if (ahora - ultimo > 200) {
+                        ultimo = ahora;
+                        avisarDescarga(hecho, total);
+                    }
+                }
+            }
+            if (total > 0 && hecho != total) throw new IOException("descarga incompleta");
+            avisarDescarga(hecho, hecho);
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    private static HttpURLConnection conexion(String direccion) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) URI.create(direccion).toURL().openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(30000);
+        c.setUseCaches(false);
+        c.setInstanceFollowRedirects(true);  // GitHub manda a otra dirección para descargar
+        c.setRequestProperty("Cache-Control", "no-cache");
+        c.setRequestProperty("User-Agent", "ControlTrabajos/" + BuildConfig.VERSION_NAME + " (Android)");
+        return c;
+    }
+
+    private static String leerTexto(InputStream in, int maximo) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] b = new byte[8192];
+        int n;
+        while ((n = in.read(b)) != -1) {
+            out.write(b, 0, n);
+            if (out.size() > maximo) throw new IOException("archivo demasiado grande");
+        }
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    private File carpetaDescargas() {
+        File c = new File(getCacheDir(), "actualizacion");
+        //noinspection ResultOfMethodCallIgnored
+        c.mkdirs();
+        return c;
+    }
+
+    private File apkDe(Publicada p) {
+        return new File(carpetaDescargas(), "control-trabajos-" + p.codigo + ".apk");
+    }
+
+    /** El APK de esa versión, si ya se descargó antes y está completo. */
+    private File apkDescargado(Publicada p) {
+        File f = apkDe(p);
+        return f.isFile() && problemaDelApk(f) == null ? f : null;
+    }
+
+    /** Borra descargas viejas o a medias (menos la que se va a usar). */
+    private void borrarDescargas(File conservar) {
+        File[] archivos = carpetaDescargas().listFiles();
+        if (archivos == null) return;
+        for (File f : archivos) {
+            //noinspection ResultOfMethodCallIgnored
+            if (!f.equals(conservar)) f.delete();
+        }
+    }
+
+    /** Revisa el APK descargado: que sea esta app, más nueva y firmada con la misma llave. */
+    private String problemaDelApk(File f) {
+        PackageManager pm = getPackageManager();
+        PackageInfo nuevo = infoDeArchivo(pm, f.getPath());
+        if (nuevo == null) return "apk-danado";
+        if (!getPackageName().equals(nuevo.packageName)) return "otra-app";
+        if (PackageInfoCompat.getLongVersionCode(nuevo) <= BuildConfig.VERSION_CODE) return "misma-version";
+        try {
+            Signature[] llaveNueva = firmas(nuevo);
+            Signature[] llaveActual = firmas(infoInstalada(pm));
+            if (llaveNueva != null && llaveActual != null && llaveNueva.length > 0 && llaveActual.length > 0
+                    && !algunaIgual(llaveNueva, llaveActual)) {
+                return "otra-llave";  // Android no la aceptaría encima de la actual
+            }
+        } catch (PackageManager.NameNotFoundException ignorado) {
+            // no pasa: es esta misma app
+        }
+        return null;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static long banderasFirma() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static PackageInfo infoDeArchivo(PackageManager pm, String ruta) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return pm.getPackageArchiveInfo(ruta, PackageManager.PackageInfoFlags.of(banderasFirma()));
+        }
+        return pm.getPackageArchiveInfo(ruta, (int) banderasFirma());
+    }
+
+    @SuppressWarnings("deprecation")
+    private PackageInfo infoInstalada(PackageManager pm) throws PackageManager.NameNotFoundException {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return pm.getPackageInfo(getPackageName(), PackageManager.PackageInfoFlags.of(banderasFirma()));
+        }
+        return pm.getPackageInfo(getPackageName(), (int) banderasFirma());
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Signature[] firmas(PackageInfo p) {
+        if (p == null) return null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            SigningInfo s = p.signingInfo;
+            if (s == null) return null;
+            return s.hasMultipleSigners() ? s.getApkContentsSigners() : s.getSigningCertificateHistory();
+        }
+        return p.signatures;
+    }
+
+    private static boolean algunaIgual(Signature[] a, Signature[] b) {
+        for (Signature x : a) {
+            for (Signature y : b) {
+                if (x != null && x.equals(y)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Abre el instalador de Android con la versión nueva (Android pregunta antes de instalar). */
+    private void instalar() {
+        File apk = apkListo;
+        if (apk == null) return;
+        if (!apk.isFile()) {
+            apkListo = null;  // se borró (por ejemplo, salió otra versión más nueva): hay que descargar otra vez
+            avisarAct("error", objeto("error", "apk-danado"));
+            return;
+        }
+        if (!visible) {
+            instalarAlVolver = true;  // la app está en segundo plano: se abre cuando la persona regrese
+            return;
+        }
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            avisarAct("permiso", null);
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(FileProvider.getUriForFile(this, getPackageName() + ".fotos", apk),
+                "application/vnd.android.package-archive");
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivity(i);
+            avisarAct("instalando", null);
+        } catch (ActivityNotFoundException e) {
+            avisarAct("error", objeto("error", "sin-instalador"));
+        }
+    }
+
+    /** La primera vez, Android pide permitir que esta app instale sus actualizaciones. */
+    private void abrirPermisoInstalar() {
+        instalarAlVolver = true;
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (ActivityNotFoundException e) {
+            instalarAlVolver = false;
+            avisarAct("error", objeto("error", "sin-ajuste"));
+        }
+    }
+
+    private void avisarDescarga(long hecho, long total) {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("hecho", hecho);
+            o.put("total", Math.max(total, 0));
+        } catch (JSONException ignorado) { /* no pasa */ }
+        avisarAct("descargando", o);
+    }
+
+    /** Avisa a la página cómo va la actualización: window.__actualizacion({fase, ...}). */
+    private void avisarAct(String fase, JSONObject datos) {
+        JSONObject o = datos != null ? datos : new JSONObject();
+        try {
+            o.put("fase", fase);
+        } catch (JSONException ignorado) { /* no pasa */ }
+        String js = "window.__actualizacion && window.__actualizacion(" + o + ")";
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript(js, null);
+        });
+    }
+
+    // ------------------------------------------------------------------
     // Utilidades
     // ------------------------------------------------------------------
     private void abrirFuera(Uri u) {
@@ -642,10 +1023,17 @@ public class MainActivity extends ComponentActivity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        visible = true;
+        if (instalarAlVolver) {
+            // Regresó de Ajustes (permiso para instalar) o la descarga terminó con la app cerrada.
+            instalarAlVolver = false;
+            instalar();
+        }
     }
 
     @Override
     protected void onPause() {
+        visible = false;
         if (web != null) web.onPause();
         super.onPause();
     }
@@ -657,6 +1045,7 @@ public class MainActivity extends ComponentActivity {
             web = null;
         }
         hilo.shutdownNow();
+        red.shutdownNow();
         if (lector != null) lector.close();
         super.onDestroy();
     }

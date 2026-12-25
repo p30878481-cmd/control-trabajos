@@ -1,6 +1,6 @@
 // Control de Trabajos — permite abrir la versión web sin señal.
 // Si cambias archivos de la app, sube este número para que los teléfonos tomen la versión nueva.
-const CACHE = 'control-trabajos-v2.0';
+const CACHE = 'control-trabajos-v2.1';
 const BASE = ['./', './index.html', './styles.css', './app.js', './datos.js', './hoja.js', './google.js', './ajustes.js', './lista.js', './config.js',
   './manifest.webmanifest', './fonts/inter-latin.woff2', './icons/logo.svg', './icons/favicon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
