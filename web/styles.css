@@ -161,21 +161,22 @@ body.con-fab .pantalla { padding-bottom: calc(180px + env(safe-area-inset-bottom
 .hist-cab { display: flex; align-items: baseline; justify-content: space-between; margin-top: 30px; }
 .hist-cab h2 { font-size: 20px; font-weight: 700; }
 .linea-tiempo { padding: 8px 18px; }
-.paso { display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; position: relative; }
+/* Si el nombre del paso no cabe junto a “Cambiar fecha” (letra grande o pantalla angosta), el botón baja en vez de encimarse. */
+.paso { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 10px; padding: 12px 0; position: relative; }
 .paso .marca { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--seg-off); background: var(--tarjeta); display: inline-flex; align-items: center; justify-content: center; color: #fff; padding: 0; margin-top: 1px; z-index: 1; }
 .paso:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 42px; bottom: -11px; width: 2px; background: var(--seg-off); }
 .paso.linea-on::after { background: var(--azul); }
 .paso.hecho .marca { background: var(--azul); border-color: var(--azul); color: var(--sobre-azul); }
 .paso.siguiente .marca { border-color: var(--azul); }
 .paso.siguiente .marca i { width: 10px; height: 10px; border-radius: 50%; background: var(--azul); }
-.paso-info { flex: 1; min-width: 0; padding-top: 2px; }
+.paso-info { flex: 1; min-width: min-content; padding-top: 2px; }
 .pn { font-size: 17px; font-weight: 500; }
 .paso.futuro .pn { color: var(--suave); }
 .paso-info > div:last-child { font-size: 15px; margin-top: 2px; }
 .pastilla { flex: none; border: 0; border-radius: 999px; background: var(--chip); min-height: 34px; padding: 0 14px; font-size: 14.5px; font-weight: 500; display: inline-flex; align-items: center; white-space: nowrap; }
 .pastilla.naranja { background: var(--naranja-suave); color: var(--naranja); font-weight: 600; }
 .pastilla.tenue { color: var(--tenue); }
-.paso .pastilla { margin-top: 0; }
+.paso .pastilla { margin: 0 0 0 auto; padding: 0 11px; }
 
 /* Botones */
 .boton { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: 0; border-radius: 16px; min-height: 52px; padding: 0 18px; font-size: 16px; font-weight: 600; text-align: center; }

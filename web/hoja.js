@@ -118,7 +118,8 @@ const numero = (v) => { const s = String(v ?? '').replace(/[^\d]/g, ''); return 
 function objetos(valores) {
   const [cab = [], ...filas] = valores || [];
   const k = cab.map(clave);
-  return filas.map((f, i) => { const o = { _fila: i + 2 }; k.forEach((c, j) => { if (c) o[c] = f[j] ?? ''; }); return o; })
+  // Si un título está repetido vale el primero: el de la derecha es un resto de cuando la hoja tenía más columnas.
+  return filas.map((f, i) => { const o = { _fila: i + 2 }; k.forEach((c, j) => { if (c && !(c in o)) o[c] = f[j] ?? ''; }); return o; })
     .filter((o) => Object.keys(o).some((c) => c !== '_fila' && String(o[c]).trim() !== ''));
 }
 
@@ -142,10 +143,13 @@ function trabajoDeFila(o) {
 export async function leer(id) {
   const r = await api(`${SHEETS}/${enc(id)}/values:batchGet?ranges=${enc('Grupos!A1:Z')}&ranges=${enc('Trabajos!A1:AZ')}&valueRenderOption=FORMATTED_VALUE`);
   const [vg, vt] = ((r && r.valueRanges) || []).map((v) => v.values || []);
+  const columnas = ((vt || [])[0] || []).map(clave);
   return {
     grupos: objetos(vg).map(grupoDeFila).filter((g) => g.id || g.nombre),
     trabajos: objetos(vt).map(trabajoDeFila).filter((t) => t.nombre && SEC[t.seccion]),
     filasG: (vg || []).length, filasT: (vt || []).length,
+    // Secciones a las que les falta alguna columna: la hoja la guardó una versión anterior de la app, que no las conoce.
+    desconocidas: SECCIONES.filter((s) => s.pasos.some((p) => !columnas.includes(clave(p)))).map((s) => s.id),
   };
 }
 

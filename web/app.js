@@ -65,6 +65,7 @@ const ICO = {
   agregar: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg>',
   placa: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10.5h10M9 13.5h6"/></svg>',
   digital: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 13l3-3 2 2 2.5-2.5L17 12"/></svg>',
+  retrato: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><circle cx="12" cy="10" r="2.7"/><path d="M7.8 17.5a4.4 4.4 0 0 1 8.4 0"/></svg>',
   usuario: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
 };
 const LOGO = (t) => `<svg class="logo" width="${t}" height="${t}" viewBox="0 0 208 208" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="25" stroke-linecap="round"><path d="M159.67 147.26A70.5 70.5 0 0 0 174.46 101.72M162.34 64.42A70.5 70.5 0 0 0 123.61 36.28M33.54 101.72A70.5 70.5 0 0 0 48.33 147.26M80.06 170.31A70.5 70.5 0 0 0 127.94 170.31"/><path d="M84.39 36.28A70.5 70.5 0 0 0 45.66 64.42" stroke-opacity=".18"/></g><circle cx="104" cy="104" r="19" fill="currentColor"/></svg>`;
@@ -228,7 +229,7 @@ function pantallaEntrar() {
   app.innerHTML = `<div class="entrada">
     <div class="entrada-logo">${LOGO(84)}</div>
     <h1>Control de Trabajos</h1>
-    <p>Placas, fotos y digitales de cada grupo, con la fecha de cada paso.</p>
+    <p>Placas, fotos, digitales y fototrámites de cada grupo, con la fecha de cada paso.</p>
     <button class="boton-google" data-acc="entrar">${GOOGLE_G}<span>Continuar con Google</span></button>
     <p class="letra-chica">Puedes entrar con cualquier cuenta de Google. Tus datos se guardan en tu propio Google Drive, en una hoja de cálculo que solo tu cuenta puede ver.</p>
     <div class="error" role="alert">${esc(estado.error)}</div>
@@ -472,23 +473,25 @@ function formGrupo(g, alCrear) {
   };
 }
 
-// ----- Botón "Agregar" del inicio: qué agregar → a qué grupo -----
-const ORDEN_AGREGAR = ['placas', 'digitales', 'fotos'].filter((id) => SEC[id]);
-const ICO_SEC = { placas: ICO.placa, digitales: ICO.digital, fotos: ICO.galeria };
+// ----- Botón "Agregar": qué agregar → a qué grupo (dentro de un grupo ya no se pregunta a cuál) -----
+const ORDEN_AGREGAR = ['placas', 'digitales', 'fotos', 'fototramites'].filter((id) => SEC[id]);
+const ICO_SEC = { placas: ICO.placa, digitales: ICO.digital, fotos: ICO.galeria, fototramites: ICO.retrato };
 const normal = (t) => sinAcento(String(t || '')).toLowerCase().trim();
 // Lo más reciente de un grupo: cuando se editó el grupo o cualquiera de sus trabajos.
 const actividad = (g) => Object.values(g.trabajos || {}).reduce((m, t) => (String(t.actualizado || '') > m ? String(t.actualizado) : m), String(g.actualizado || g.creado || ''));
 
-acciones['agregar-rapido'] = () => elegirQueAgregar();
-function elegirQueAgregar() {
-  const { el, cerrar } = hoja(`<h2>¿Qué quieres agregar?</h2>
+acciones['agregar-rapido'] = (b) => elegirQueAgregar(estado.grupos.get(b.dataset.g));
+function elegirQueAgregar(g) {
+  const { el, cerrar } = hoja(`<div>${g ? `<div class="sobre">${esc(g.nombre)}</div>` : ''}<h2>¿Qué quieres agregar?</h2></div>
     <div class="menu">${ORDEN_AGREGAR.map((id) => {
       const sc = SEC[id];
       return `<button class="fila-menu con-sub" data-sec="${id}"><i class="ico-sec">${ICO_SEC[id] || ICO.mas}</i>
         <span class="txt"><b>Agregar ${esc(sc.singular)}</b><small>${esc(sc.pasos.join(' → '))}</small></span>${ICO.adelante}</button>`;
     }).join('')}</div>
     <button class="boton secundario" data-cerrar>Cancelar</button>`);
-  el.querySelectorAll('[data-sec]').forEach((b) => { b.onclick = () => { cerrar(); elegirGrupoPara(b.dataset.sec); }; });
+  el.querySelectorAll('[data-sec]').forEach((b) => {
+    b.onclick = () => { cerrar(); if (g) ir(`#/a/${g.id}/${b.dataset.sec}`); else elegirGrupoPara(b.dataset.sec); };
+  });
 }
 function elegirGrupoPara(sec) {
   const sc = SEC[sec];
@@ -546,7 +549,8 @@ function vistaGrupo(gid) {
   app.innerHTML = `<div class="pantalla">
     <nav class="barra-nav"><button class="volver" data-acc="volver" data-a="#/">${ICO.atras}<span>Grupos</span></button>
       <button class="icono" data-acc="menu-grupo" data-g="${esc(gid)}" aria-label="Opciones del grupo">${ICO.puntos}</button></nav>
-    <div id="g-cab"></div><main id="g-main"></main></div>`;
+    <div id="g-cab"></div><main id="g-main"></main></div>
+  <div class="fabs"><button class="fab azul" data-acc="agregar-rapido" data-g="${esc(gid)}">${ICO.agregar}<span>Agregar</span></button></div>`;
   vista = {
     refrescar() {
       const g = estado.grupos.get(gid);
@@ -558,7 +562,9 @@ function vistaGrupo(gid) {
       $('#g-cab').innerHTML = `<h1 class="titulo-l">${esc(g.nombre)}</h1>
         <div class="meta-grupo"><span>${esc(meta.join(' · '))}</span>${insignia}</div>
         ${g.notas ? `<p class="notas-grupo">${esc(g.notas)}</p>` : ''}`;
-      $('#g-main').innerHTML = SECCIONES.map((s) => seccionHTML(g, s)).join('');
+      // Solo las secciones que ya tienen algo; las demás aparecen al agregarles el primer trabajo.
+      $('#g-main').innerHTML = SECCIONES.filter((s) => trabajosDe(g, s.id).length).map((s) => seccionHTML(g, s)).join('')
+        || '<div class="vacio">Este grupo aún no tiene trabajos.<br>Toca “Agregar” para empezar.</div>';
     },
   };
   vista.refrescar();
@@ -838,7 +844,8 @@ function vistaAgregar(gid, secId) {
   // null = ver la lista detectada · 'agregar' = escribir nombres nuevos · 'editar' = corregir la lista como texto
   let escribiendo = b.items.length ? null : 'agregar';
   let omitidas = [];
-  const ejemplo = s.usaColor ? 'GARCIA RAMOS JORGE LUIS TABACO\nANA PAOLA RUIZ LEAL NEGRO' : s.id === 'fotos' ? 'Foto grupal 20x25 38\nFotos individuales 12' : 'Ceremonia 84\nRetratos individuales 60';
+  const ejemplo = s.usaColor ? 'GARCIA RAMOS JORGE LUIS TABACO\nANA PAOLA RUIZ LEAL NEGRO' : s.id === 'fotos' ? 'Foto grupal 20x25 38\nFotos individuales 12'
+    : s.id === 'fototramites' ? 'GARCIA RAMOS JORGE LUIS 6\nANA PAOLA RUIZ LEAL 12' : 'Ceremonia 84\nRetratos individuales 60';
 
   app.innerHTML = `<div class="pantalla">
     <nav class="barra-nav"><button class="volver" data-acc="volver" data-a="#/g/${esc(gid)}">${ICO.atras}<span>${esc(g.nombre)}</span></button></nav>

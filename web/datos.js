@@ -254,6 +254,7 @@ export async function sincronizar() {
     }
     const remoto = await H.leer(estado.hoja.id);
     if (!sigue()) return;
+    rescatar(remoto);
     const sG = new Map(pend.g), sT = new Map(pend.t), sBG = new Set(pend.bg), sBT = new Set(pend.bt);
     const mg = new Map(), mt = new Map();
     const reparados = reparar(remoto, mg, mt);
@@ -294,6 +295,18 @@ export async function sincronizar() {
 
 function marcarTodo() {
   estado.grupos.forEach((g) => { marcar('g', g.id); Object.keys(g.trabajos).forEach((tid) => marcar('t', tid)); });
+}
+
+// Un teléfono (o la página) con una versión anterior de la app borra de la hoja, al guardar, las secciones que
+// no conoce. Lo que falte de esas secciones se vuelve a subir desde la copia de este dispositivo.
+function rescatar(remoto) {
+  if (!remoto.desconocidas.length) return;
+  const grupos = new Set(remoto.grupos.map((g) => g.id));
+  const enHoja = new Set(remoto.trabajos.map((t) => t.id));
+  estado.grupos.forEach((g) => {
+    if (!grupos.has(g.id)) return;
+    Object.values(g.trabajos).forEach((t) => { if (remoto.desconocidas.includes(t.seccion) && !enHoja.has(t.id)) marcar('t', t.id); });
+  });
 }
 
 // Filas escritas a mano en la hoja: les pone ID y, si traen el nombre del grupo, las acomoda en ese grupo.

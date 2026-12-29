@@ -5,6 +5,7 @@ export const SECCIONES = [
   { id: 'placas', titulo: 'Placas', singular: 'placa', plural: 'placas', terminado: 'grabadas', pasos: ['Editado', 'Grabado'], usaColor: true, usaCantidad: false },
   { id: 'fotos', titulo: 'Fotos', singular: 'foto', plural: 'fotos', terminado: 'impresas', pasos: ['Editado', 'Impreso'], usaColor: false, usaCantidad: true },
   { id: 'digitales', titulo: 'Digitales', singular: 'digital', plural: 'digitales', terminado: 'entregados', pasos: ['Editado', 'Seleccionado', 'Subido', 'Recepción', 'Entregado'], usaColor: false, usaCantidad: true },
+  { id: 'fototramites', titulo: 'Fototrámites', singular: 'fototrámite', plural: 'fototrámites', terminado: 'entregados', pasos: ['Seleccionado', 'Editado', 'Impreso', 'Cortado', 'Entregado'], usaColor: false, usaCantidad: true },
 ];
 
 // Colores de placa. "c" es el color del punto que se ve en la app.
@@ -15,4 +16,4 @@ export const COLORES = [
   { n: 'Tabaco', c: '#7A4A2A' },
 ];
 
-export const VERSION = '2.1';
+export const VERSION = '2.2';

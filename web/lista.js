@@ -100,8 +100,10 @@ export function leerCSV(texto) {
   return filas.filter((f) => f.some((x) => x.trim())).map((f) => Object.fromEntries(cab.map((h, k) => [h, (f[k] || '').trim()])));
 }
 
+// Sección escrita a mano en la hoja o en un CSV: da igual con o sin acento, mayúsculas o espacios ("Foto trámite").
 export function seccionDe(texto) {
-  const t = sinAcento(texto).toLowerCase().trim();
-  const s = SECCIONES.find((x) => [x.id, sinAcento(x.titulo).toLowerCase(), x.singular, x.plural].includes(t));
+  const plano = (x) => sinAcento(x).toLowerCase().replace(/\s+/g, '');
+  const t = plano(texto);
+  const s = SECCIONES.find((x) => [x.id, x.titulo, x.singular, x.plural].some((n) => plano(n) === t));
   return s ? s.id : '';
 }

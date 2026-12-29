@@ -1,7 +1,7 @@
 {
   "name": "Control de Trabajos",
   "short_name": "Trabajos",
-  "description": "Control de trabajos por grupo: placas, fotos y digitales, con fecha en cada paso.",
+  "description": "Control de trabajos por grupo: placas, fotos, digitales y fototrámites, con fecha en cada paso.",
   "lang": "es-MX",
   "start_url": "./",
   "scope": "./",
